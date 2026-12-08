@@ -1,0 +1,18 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Base de données locale et fichiers générés
+db.sqlite3
+media/
+staticfiles/
+
+# Éditeurs / système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Variables d'environnement
+.env

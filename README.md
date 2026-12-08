@@ -1,0 +1,43 @@
+# Marketplace Django
+
+Plateforme e-commerce : catalogue, recherche, commande sans compte, paiement Mobile Money (TekSafi Pay) ou à la livraison.
+
+La documentation du projet se trouve dans [docs/](docs/README.md).
+
+## Structure
+
+```
+config/       Réglages et routes du projet (settings.py, urls.py)
+catalogue/    Catégories, produits, images, catalogue, recherche
+panier/       Panier en session (pas de modèle en base)
+commandes/    Formulaire de commande, commandes, lignes de commande
+paiements/    Paiements, intégration TekSafi Pay
+templates/    Templates communs (base, mise en page)
+static/       Fichiers statiques communs (CSS Tailwind compilé, JS, images)
+media/        Fichiers envoyés (créé au premier envoi, non versionné)
+docs/         Documentation
+```
+
+## Installation (Windows)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+- Site : http://127.0.0.1:8000/
+- Admin : http://127.0.0.1:8000/admin/
+
+## Réglages métier
+
+Dans [config/settings.py](config/settings.py), en fin de fichier :
+
+| Réglage | Valeur | Rôle |
+|---------|--------|------|
+| `DEVISE` | `'XAF'` | Devise unique (franc CFA, sans décimales) |
+| `FRAIS_LIVRAISON` | `0` *(à définir)* | Frais de livraison fixes |
+| `MOBILE_MONEY_ACTIF` | `False` | Active l'option Mobile Money quand TekSafi Pay sera intégré |
