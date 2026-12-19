@@ -16,3 +16,6 @@ Thumbs.db
 
 # Variables d'environnement
 .env
+
+# Compilateur Tailwind (CLI autonome, téléchargé localement)
+bin/

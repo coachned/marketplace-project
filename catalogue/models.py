@@ -6,6 +6,7 @@ Référence : docs/02-mcd.md (dictionnaire de données, §3.4 contraintes, §4 c
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.urls import reverse
 
 
 class Categorie(models.Model):
@@ -26,9 +27,20 @@ class Categorie(models.Model):
     def __str__(self):
         return self.nom
 
+    def get_absolute_url(self):
+        return reverse("catalogue:categorie", args=[self.slug])
+
+
+class ProduitQuerySet(models.QuerySet):
+    def visibles(self):
+        """RG-01 : produits publiés dont la catégorie est active."""
+        return self.filter(est_publie=True, categorie__est_active=True)
+
 
 class Produit(models.Model):
     """Article publié par l'administrateur. Montants en XAF, sans décimales (RG-13)."""
+
+    objects = ProduitQuerySet.as_manager()
 
     categorie = models.ForeignKey(
         Categorie,
@@ -81,6 +93,26 @@ class Produit(models.Model):
 
     def __str__(self):
         return self.nom
+
+    def get_absolute_url(self):
+        return reverse("catalogue:produit", args=[self.slug])
+
+    @property
+    def en_stock(self):
+        """RG-03 : un produit à stock nul est en rupture."""
+        return self.stock > 0
+
+    @property
+    def image_principale(self):
+        """Image marquée principale, sinon la première par ordre, sinon None.
+
+        Passe par images.all() pour profiter d'un prefetch_related("images").
+        """
+        images = list(self.images.all())
+        for image in images:
+            if image.est_principale:
+                return image
+        return images[0] if images else None
 
 
 def chemin_image_produit(instance, filename):

@@ -29,8 +29,31 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-- Site : http://127.0.0.1:8000/
+- Site : http://127.0.0.1:8000/ (accueil, `/catalogue/`, `/recherche/?q=…`, `/produit/<slug>/`)
 - Admin : http://127.0.0.1:8000/admin/
+
+## Tailwind CSS
+
+Le CSS est compilé par le **CLI autonome** de Tailwind (sans Node.js). Le fichier compilé `static/css/site.css` est versionné : il n'est nécessaire de recompiler que si on modifie les templates.
+
+**Installation du CLI** (une fois, dans `bin/`, dossier non versionné) :
+
+```powershell
+mkdir bin
+curl.exe -L -o bin\tailwindcss.exe https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-windows-x64.exe
+```
+
+**Pendant le développement** (recompile à chaque modification d'un template, à laisser tourner dans un second terminal) :
+
+```powershell
+bin\tailwindcss.exe -i static\src\site.css -o static\css\site.css --watch
+```
+
+**Avant un commit** (version minifiée) :
+
+```powershell
+bin\tailwindcss.exe -i static\src\site.css -o static\css\site.css --minify
+```
 
 ## Données de démonstration
 

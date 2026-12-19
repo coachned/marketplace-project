@@ -1,0 +1,6 @@
+/* Source Tailwind CSS : compilée vers static/css/site.css (voir README). */
+@import "tailwindcss" source(none);
+
+/* Fichiers où Tailwind cherche les classes utilisées */
+@source "../../templates";
+@source "../../*/templates/**/*.html";

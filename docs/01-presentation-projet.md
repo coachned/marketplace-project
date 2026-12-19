@@ -148,7 +148,7 @@ sequenceDiagram
 | Framework | Django 6.1 |
 | Base de données (dév.) | **SQLite 3** |
 | Base de données (prod.) | **PostgreSQL** (migration prévue) |
-| Front | Templates Django + **Tailwind CSS** |
+| Front | Templates Django + **Tailwind CSS**, compilé avec le **CLI autonome** de Tailwind (sans Node.js) |
 | Images | `ImageField` + Pillow, stockage dans `MEDIA_ROOT` |
 | Back-office | Admin Django standard (configuration simple, voir 3.1) |
 | Paiement | Agrégateur **TekSafi Pay** (intégration reportée) + paiement à la livraison |
@@ -185,7 +185,7 @@ Pour que le passage à PostgreSQL se fasse sans surprise :
 
 | Sujet | Décision |
 |-------|----------|
-| Front | Templates Django + Tailwind CSS |
+| Front | Templates Django + Tailwind CSS (CLI autonome, sans Node.js) |
 | Back-office | Admin Django standard, configuration simple |
 | Devise | XAF (franc CFA), sans décimales |
 | Paiement Mobile Money | Via l'agrégateur **TekSafi Pay**, intégration dans une phase ultérieure |
@@ -196,5 +196,4 @@ Pour que le passage à PostgreSQL se fasse sans surprise :
 ### Points ouverts
 
 - [ ] **Montant** des frais de livraison fixes.
-- [ ] **Intégration de Tailwind** : CLI autonome (sans Node.js, recommandé) ou paquet `django-tailwind` (avec Node.js) ?
 - [ ] **TekSafi Pay** : documentation de l'API (endpoints, authentification, format des webhooks) à récupérer avant l'intégration.

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block titre %}Recherche{% if q %} : {{ q }}{% endif %} — Marketplace{% endblock %}
+
+{% block contenu %}
+<header class="mb-6">
+  <h1 class="text-3xl font-bold">Recherche</h1>
+  {% if q %}
+    <p class="mt-1 text-stone-500">{{ paginator.count }} résultat{{ paginator.count|pluralize }} pour « {{ q }} »</p>
+  {% endif %}
+</header>
+
+{% if produits %}
+  <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    {% for produit in produits %}{% include "catalogue/_carte_produit.html" %}{% endfor %}
+  </div>
+  {% include "catalogue/_pagination.html" %}
+{% else %}
+  <div class="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center">
+    <p class="text-stone-600">
+      {% if q %}Aucun produit ne correspond à « {{ q }} ».{% else %}Saisissez un mot-clé pour lancer la recherche.{% endif %}
+    </p>
+    <a href="{% url 'catalogue:liste' %}" class="mt-4 inline-block font-medium text-emerald-700 hover:underline">Parcourir le catalogue</a>
+  </div>
+{% endif %}
+{% endblock %}

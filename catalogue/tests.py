@@ -2,6 +2,7 @@
 
 import shutil
 import tempfile
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -98,6 +99,121 @@ class ContraintesImageTest(BaseCatalogueTest):
         ImageProduit.objects.create(produit=produit, image=image_test())
         produit.delete()
         self.assertEqual(ImageProduit.objects.count(), 0)
+
+
+class FiltreFcfaTest(TestCase):
+    def test_format_fcfa(self):
+        from .templatetags.catalogue_extras import fcfa
+
+        nbsp = " "
+        self.assertEqual(fcfa(145000), f"145{nbsp}000{nbsp}FCFA")
+        self.assertEqual(fcfa(Decimal("4500")), f"4{nbsp}500{nbsp}FCFA")
+        self.assertEqual(fcfa(0), f"0{nbsp}FCFA")
+        self.assertEqual(fcfa(None), "")
+
+
+class PagesVisiteurTest(BaseCatalogueTest):
+    """Pages publiques : docs/03-pages-visiteur.md."""
+
+    def setUp(self):
+        super().setUp()
+        self.visible = self.creer_produit(
+            nom="Téléphone Horizon", slug="telephone-horizon", est_publie=True,
+            est_en_vedette=True, stock=5, prix=145000, prix_barre=165000,
+            description="Grande batterie de 6000 mAh",
+        )
+        self.non_publie = self.creer_produit(nom="Brouillon caché", slug="brouillon", est_publie=False)
+        self.inactive = Categorie.objects.create(nom="Archives", slug="archives", est_active=False)
+        self.cat_inactive = self.creer_produit(
+            categorie=self.inactive, nom="Produit archivé", slug="archive", est_publie=True
+        )
+
+    # --- RG-01 -----------------------------------------------------------------
+    def test_queryset_visibles(self):
+        self.assertQuerySetEqual(Produit.objects.visibles(), [self.visible])
+
+    def test_produits_non_visibles_absents_des_listes(self):
+        urls = [
+            reverse("catalogue:accueil"),
+            reverse("catalogue:liste"),
+            reverse("catalogue:recherche") + "?q=produit",
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                reponse = self.client.get(url)
+                self.assertEqual(reponse.status_code, 200)
+                self.assertNotContains(reponse, "Brouillon caché")
+                self.assertNotContains(reponse, "Produit archivé")
+
+    def test_fiche_produit_non_visible_404(self):
+        for produit in (self.non_publie, self.cat_inactive):
+            with self.subTest(produit=produit.slug):
+                self.assertEqual(self.client.get(produit.get_absolute_url()).status_code, 404)
+
+    def test_categorie_inactive_404_et_absente_du_menu(self):
+        self.assertEqual(self.client.get(self.inactive.get_absolute_url()).status_code, 404)
+        reponse = self.client.get(reverse("catalogue:accueil"))
+        self.assertContains(reponse, "Électronique")
+        self.assertNotContains(reponse, "Archives")
+
+    # --- Pages -----------------------------------------------------------------
+    def test_accueil_vedette(self):
+        reponse = self.client.get(reverse("catalogue:accueil"))
+        self.assertEqual(list(reponse.context["produits_vedette"]), [self.visible])
+
+    def test_fiche_produit(self):
+        reponse = self.client.get(self.visible.get_absolute_url())
+        self.assertContains(reponse, "Téléphone Horizon")
+        self.assertContains(reponse, "145 000 FCFA")  # RG-13
+        self.assertContains(reponse, "165 000 FCFA")  # ancien prix
+        self.assertContains(reponse, "En stock")
+        self.assertContains(reponse, "Grande batterie")
+
+    def test_rupture_de_stock(self):  # RG-03
+        self.visible.stock = 0
+        self.visible.save()
+        self.assertContains(self.client.get(self.visible.get_absolute_url()), "Rupture de stock")
+        self.assertContains(self.client.get(reverse("catalogue:liste")), "Rupture de stock")
+
+    def test_filtre_par_categorie(self):
+        autre = Categorie.objects.create(nom="Mode", slug="mode")
+        self.creer_produit(categorie=autre, nom="Chemise wax", slug="chemise", est_publie=True)
+        reponse = self.client.get(autre.get_absolute_url())
+        self.assertContains(reponse, "Chemise wax")
+        self.assertNotContains(reponse, "Téléphone Horizon")
+
+    def test_pagination_12_par_page(self):
+        for i in range(13):
+            self.creer_produit(nom=f"Article {i}", slug=f"article-{i}", est_publie=True)
+        page1 = self.client.get(reverse("catalogue:liste"))
+        self.assertEqual(len(page1.context["produits"]), 12)
+        self.assertTrue(page1.context["is_paginated"])
+        page2 = self.client.get(reverse("catalogue:liste") + "?page=2")
+        self.assertEqual(len(page2.context["produits"]), 2)  # 14 visibles au total
+
+    # --- Recherche -------------------------------------------------------------
+    def test_recherche_nom_description_categorie(self):
+        for q in ("horizon", "BATTERIE", "lectronique"):
+            with self.subTest(q=q):
+                reponse = self.client.get(reverse("catalogue:recherche"), {"q": q})
+                self.assertEqual(list(reponse.context["produits"]), [self.visible])
+
+    def test_recherche_vide_ou_sans_resultat(self):
+        reponse = self.client.get(reverse("catalogue:recherche"))
+        self.assertContains(reponse, "Saisissez un mot-clé")
+        reponse = self.client.get(reverse("catalogue:recherche"), {"q": "introuvable"})
+        self.assertContains(reponse, "Aucun produit ne correspond")
+
+    # --- Image principale ------------------------------------------------------
+    def test_image_principale_ou_premiere_ou_aucune(self):
+        self.assertIsNone(self.visible.image_principale)
+        premiere = ImageProduit.objects.create(produit=self.visible, image=image_test(), ordre=0)
+        ImageProduit.objects.create(produit=self.visible, image=image_test(), ordre=1)
+        self.assertEqual(self.visible.image_principale, premiere)
+        principale = ImageProduit.objects.create(
+            produit=self.visible, image=image_test(), ordre=2, est_principale=True
+        )
+        self.assertEqual(self.visible.image_principale, principale)
 
 
 class AdminCatalogueTest(BaseCatalogueTest):
