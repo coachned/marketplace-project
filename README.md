@@ -32,6 +32,15 @@ python manage.py runserver
 - Site : http://127.0.0.1:8000/
 - Admin : http://127.0.0.1:8000/admin/
 
+## Données de démonstration
+
+```powershell
+python manage.py charger_demo           # crée 4 catégories et 12 produits avec images
+python manage.py charger_demo --reset   # supprime puis recrée les données de démo
+```
+
+Les images sont générées en local (Pillow). La commande peut être relancée sans créer de doublons. À utiliser en développement uniquement.
+
 ## Réglages métier
 
 Dans [config/settings.py](config/settings.py), en fin de fichier :
