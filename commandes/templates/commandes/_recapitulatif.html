@@ -1,0 +1,16 @@
+{% load catalogue_extras %}
+{# Attend : lignes (objets avec nom, quantite, sous_total), sous_total, frais_livraison, total #}
+<ul class="divide-y divide-stone-100 text-sm">
+  {% for ligne in lignes %}
+    <li class="flex justify-between gap-4 py-2">
+      <span>{{ ligne.quantite }} × {{ ligne.nom }}</span>
+      <span class="shrink-0 font-medium">{{ ligne.sous_total|fcfa }}</span>
+    </li>
+  {% endfor %}
+</ul>
+<dl class="mt-4 space-y-2 border-t border-stone-200 pt-4 text-sm">
+  <div class="flex justify-between"><dt>Sous-total</dt><dd>{{ sous_total|fcfa }}</dd></div>
+  <div class="flex justify-between"><dt>Livraison</dt><dd>{% if frais_livraison %}{{ frais_livraison|fcfa }}{% else %}Gratuite{% endif %}</dd></div>
+  <div class="flex justify-between border-t border-stone-200 pt-3 text-base font-bold"><dt>Total</dt><dd class="text-emerald-700">{{ total|fcfa }}</dd></div>
+</dl>
+<p class="mt-4 rounded-lg bg-stone-100 px-4 py-3 text-sm"><span class="font-medium">Paiement :</span> à la livraison</p>

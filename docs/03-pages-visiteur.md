@@ -1,6 +1,6 @@
 # 03 — Pages du site (côté visiteur)
 
-Ce document précise les pages publiques décrites dans la section 3.2 de [01-presentation-projet.md](01-presentation-projet.md). Le panier et la commande sont décrits à part (à venir).
+Ce document précise les pages publiques décrites dans la section 3.2 de [01-presentation-projet.md](01-presentation-projet.md). Le panier et la commande sont décrits dans [04-panier-commande.md](04-panier-commande.md).
 
 ## 1. Plan du site
 
@@ -31,7 +31,7 @@ Toutes les pages partagent le gabarit `templates/base.html` :
 - **Contenu** de la page.
 - **Pied de page** : nom de la boutique et rappel des modes de paiement.
 - Mise en page **adaptée au mobile** (Tailwind CSS).
-- Pas de lien vers le panier tant que le panier n'est pas développé.
+- **Lien vers le panier** dans l'en-tête, avec un **compteur** du nombre d'articles, mis à jour sans rechargement (HTMX).
 
 ## 3. Règles d'affichage
 
@@ -46,7 +46,9 @@ Toutes les pages partagent le gabarit `templates/base.html` :
 
 ## 4. Bouton « Ajouter au panier »
 
-Tant que le panier n'est pas développé, le bouton est **affiché mais désactivé** sur la fiche produit, avec la mention « Bientôt disponible ».
+Sur la fiche produit, un champ **quantité** et le bouton **« Ajouter au panier »** ajoutent le produit **sans rechargement** (HTMX). Voir [04-panier-commande.md](04-panier-commande.md).
+
+Si le produit est en rupture (RG-03), le bouton reste **désactivé** avec la mention « Produit momentanément indisponible ».
 
 ## 5. Limites connues (V1)
 

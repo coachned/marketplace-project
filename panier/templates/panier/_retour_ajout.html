@@ -1,0 +1,6 @@
+{# Réponse HTMX à « Ajouter au panier » : message + compteur de l'en-tête (out-of-band) #}
+<p class="mt-3 rounded-lg px-4 py-3 text-sm {% if succes %}bg-emerald-50 text-emerald-800{% else %}bg-rose-50 text-rose-800{% endif %}">
+  {{ message }}
+  {% if succes %}<a href="{% url 'panier:detail' %}" class="ml-1 font-semibold underline">Voir le panier</a>{% endif %}
+</p>
+{% include "panier/_compteur.html" with oob=True %}

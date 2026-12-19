@@ -29,7 +29,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-- Site : http://127.0.0.1:8000/ (accueil, `/catalogue/`, `/recherche/?q=…`, `/produit/<slug>/`)
+- Site : http://127.0.0.1:8000/ (accueil, `/catalogue/`, `/recherche/?q=…`, `/produit/<slug>/`, `/panier/`, `/commande/`)
 - Admin : http://127.0.0.1:8000/admin/
 
 ## Tailwind CSS
@@ -71,5 +71,6 @@ Dans [config/settings.py](config/settings.py), en fin de fichier :
 | Réglage | Valeur | Rôle |
 |---------|--------|------|
 | `DEVISE` | `'XAF'` | Devise unique (franc CFA, sans décimales) |
-| `FRAIS_LIVRAISON` | `0` *(à définir)* | Frais de livraison fixes |
 | `MOBILE_MONEY_ACTIF` | `False` | Active l'option Mobile Money quand TekSafi Pay sera intégré |
+
+Les **frais de livraison** se règlent dans l'admin : **Commandes → Paramètres de la boutique**.

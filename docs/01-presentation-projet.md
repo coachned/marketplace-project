@@ -27,6 +27,7 @@ Le projet est une **marketplace (plateforme e-commerce)** développée avec **Dj
 - Ajouter plusieurs **images** par produit et choisir l'image principale.
 - Consulter la **liste des commandes**, filtrer par statut et changer le statut (confirmée, expédiée, livrée…).
 - Consulter les **paiements** associés à chaque commande.
+- Modifier les **frais de livraison** dans « Paramètres de la boutique » (RG-14).
 - Outil : l'**admin Django standard** (`/admin/`), sans thème ni page sur mesure pour l'instant. On se limite à la configuration de base des `ModelAdmin` :
   - `list_display`, `list_filter`, `search_fields` pour les listes ;
   - `prepopulated_fields` pour générer les slugs ;
@@ -38,7 +39,7 @@ Le projet est une **marketplace (plateforme e-commerce)** développée avec **Dj
 - **Catalogue** : liste paginée des produits publiés, avec filtre par catégorie.
 - **Recherche** : par mot-clé (nom, description, catégorie).
 - **Fiche produit** : images, description, prix, disponibilité, bouton « Ajouter au panier ».
-- **Panier** : ajouter, modifier la quantité, retirer un produit. Le panier est stocké **en session**, pas en base.
+- **Panier** : ajouter, modifier la quantité, retirer un produit, **sans rechargement de page** (HTMX). Le panier est stocké **en session**, pas en base.
 - **Commande (checkout)** : formulaire de coordonnées, choix du mode de paiement, récapitulatif avec les frais de livraison fixes.
 - **Paiement** : Mobile Money via TekSafi Pay, ou confirmation directe pour le paiement à la livraison.
   - L'**intégration de TekSafi Pay est reportée** à une phase ultérieure. D'ici là, les modèles et l'interface sont prêts, mais l'option Mobile Money reste **désactivée** (réglage `MOBILE_MONEY_ACTIF = False`) : seul le paiement à la livraison est proposé.
@@ -136,7 +137,7 @@ sequenceDiagram
 | RG-11 | Le stock est décrémenté à la **confirmation** de la commande (paiement réussi ou confirmation admin pour le paiement à la livraison) et ré-incrémenté en cas d'annulation. |
 | RG-12 | Le panier est stocké en **session** et n'est pas persisté en base. |
 | RG-13 | Tous les montants sont en **francs CFA (XAF)**, **sans décimales**. Ils s'affichent avec un séparateur de milliers, par exemple `15 000 FCFA`. |
-| RG-14 | Les **frais de livraison** sont un **montant fixe** défini dans la configuration (`FRAIS_LIVRAISON`). Ce montant est **copié** dans la commande à sa création : le changer plus tard ne modifie pas les commandes passées. |
+| RG-14 | Les **frais de livraison** sont un **montant fixe**, **modifiable par l'administrateur dans l'admin** (« Paramètres de la boutique », entité PARAMETRES_BOUTIQUE). Ce montant est **copié** dans la commande à sa création : le changer plus tard ne modifie pas les commandes passées. |
 | RG-15 | Les catégories n'ont **qu'un seul niveau** : pas de sous-catégories. |
 | RG-16 | Aucune notification (e-mail, SMS) n'est envoyée en V1. Le visiteur garde la référence affichée sur la page de confirmation, et l'admin consulte les nouvelles commandes dans l'admin Django. |
 
@@ -149,6 +150,7 @@ sequenceDiagram
 | Base de données (dév.) | **SQLite 3** |
 | Base de données (prod.) | **PostgreSQL** (migration prévue) |
 | Front | Templates Django + **Tailwind CSS**, compilé avec le **CLI autonome** de Tailwind (sans Node.js) |
+| Interactions | **HTMX**, fichier `htmx.min.js` copié dans `static/js/` (pas de CDN, pas de Node.js) |
 | Images | `ImageField` + Pillow, stockage dans `MEDIA_ROOT` |
 | Back-office | Admin Django standard (configuration simple, voir 3.1) |
 | Paiement | Agrégateur **TekSafi Pay** (intégration reportée) + paiement à la livraison |
@@ -168,7 +170,7 @@ Pour que le passage à PostgreSQL se fasse sans surprise :
 |-----|----------------|
 | `catalogue` | Catégories, produits, images, catalogue, fiche produit, recherche |
 | `panier` | Panier en session (pas de modèle en base) |
-| `commandes` | Formulaire de commande, commandes, lignes de commande |
+| `commandes` | Formulaire de commande, commandes, lignes de commande, paramètres de la boutique (frais de livraison) |
 | `paiements` | Paiements, intégration TekSafi Pay (plus tard), webhooks |
 
 ### Réglages du projet (`settings.py`)
@@ -176,8 +178,9 @@ Pour que le passage à PostgreSQL se fasse sans surprise :
 | Réglage | Valeur V1 | Rôle |
 |---------|-----------|------|
 | `DEVISE` | `"XAF"` | Devise unique de la boutique |
-| `FRAIS_LIVRAISON` | montant fixe en XAF (à définir) | Frais ajoutés à chaque commande (RG-14) |
 | `MOBILE_MONEY_ACTIF` | `False` | Affiche ou masque l'option Mobile Money tant que TekSafi Pay n'est pas intégré |
+
+Les **frais de livraison** ne sont pas un réglage de `settings.py` : ils se modifient dans l'admin (RG-14).
 
 ## 8. Décisions et points ouverts
 
@@ -186,14 +189,15 @@ Pour que le passage à PostgreSQL se fasse sans surprise :
 | Sujet | Décision |
 |-------|----------|
 | Front | Templates Django + Tailwind CSS (CLI autonome, sans Node.js) |
+| Interactions panier | HTMX (ajout, modification, retrait sans rechargement) |
 | Back-office | Admin Django standard, configuration simple |
 | Devise | XAF (franc CFA), sans décimales |
 | Paiement Mobile Money | Via l'agrégateur **TekSafi Pay**, intégration dans une phase ultérieure |
-| Frais de livraison | Montant fixe |
+| Frais de livraison | Montant fixe, modifiable depuis l'admin |
 | Notifications | Aucune en V1 |
+| Mode de paiement à la commande | Tant que `MOBILE_MONEY_ACTIF = False`, la commande est enregistrée en paiement à la livraison sans choix proposé ; le choix arrivera avec l'étape paiement |
 | Catégories | Un seul niveau |
 
 ### Points ouverts
 
-- [ ] **Montant** des frais de livraison fixes.
 - [ ] **TekSafi Pay** : documentation de l'API (endpoints, authentification, format des webhooks) à récupérer avant l'intégration.

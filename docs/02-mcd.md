@@ -13,7 +13,8 @@ Ce document décrit les données manipulées par la marketplace, selon la démar
 > - l'**administrateur** est un utilisateur Django standard (`auth_user`), fourni par Django ;
 > - les **montants** sont en **XAF (franc CFA), sans décimales** : `Décimal 12,0` (jusqu'à 999 milliards de FCFA) ;
 > - les **catégories** n'ont **qu'un seul niveau** : pas d'auto-référence `parent` ;
-> - le **paiement Mobile Money** passe par l'agrégateur **TekSafi Pay**.
+> - le **paiement Mobile Money** passe par l'agrégateur **TekSafi Pay** ;
+> - les **frais de livraison** sont stockés dans **PARAMETRES_BOUTIQUE**, une entité à **une seule ligne** modifiable dans l'admin.
 
 ---
 
@@ -68,7 +69,7 @@ Ce document décrit les données manipulées par la marketplace, selon la démar
 | mode_paiement | Mode de paiement choisi | Liste | 20 | `MOBILE_MONEY` / `A_LA_LIVRAISON` |
 | statut | Statut de la commande | Liste | 20 | `EN_ATTENTE` / `PAYEE` / `CONFIRMEE` / `EXPEDIEE` / `LIVREE` / `ANNULEE` |
 | sous_total | Somme des lignes | Décimal | 12,0 | Calculé à la création |
-| frais_livraison | Frais de livraison | Décimal | 12,0 | Montant fixe copié depuis `FRAIS_LIVRAISON` à la création (RG-14) |
+| frais_livraison | Frais de livraison | Décimal | 12,0 | Montant copié depuis PARAMETRES_BOUTIQUE.frais_livraison à la création (RG-14) |
 | total | Montant total à payer | Décimal | 12,0 | = sous_total + frais_livraison |
 | date_creation | Date de la commande | Date-heure | — | Automatique |
 | date_modification | Dernière modification | Date-heure | — | Automatique |
@@ -97,6 +98,15 @@ Ce document décrit les données manipulées par la marketplace, selon la démar
 | date_creation | Date de la tentative | Date-heure | — | Automatique |
 | date_paiement | Date de confirmation | Date-heure | — | Facultatif |
 
+### PARAMETRES_BOUTIQUE
+Entité **à une seule ligne** (singleton) : elle n'est reliée à aucune autre entité.
+
+| Code | Libellé | Type | Taille | Contraintes |
+|------|---------|------|--------|-------------|
+| id_parametres | Identifiant | Entier | — | Toujours 1 |
+| frais_livraison | Frais de livraison fixes | Décimal | 12,0 | Obligatoire, ≥ 0, défaut 0 (RG-14) |
+| date_modification | Dernière modification | Date-heure | — | Automatique |
+
 ---
 
 ## 2. Entités et associations
@@ -111,6 +121,7 @@ Ce document décrit les données manipulées par la marketplace, selon la démar
 | **COMMANDE** | Achat d'un visiteur, avec ses coordonnées de livraison. |
 | **LIGNE_COMMANDE** | Un produit commandé et sa quantité dans une commande. |
 | **PAIEMENT** | Une tentative de paiement liée à une commande. |
+| **PARAMETRES_BOUTIQUE** | Réglages modifiables par l'administrateur (frais de livraison). Une seule ligne, aucune association : la valeur est **copiée** dans la commande (RG-14), pas référencée. |
 
 ### 2.2 Associations et cardinalités
 
@@ -210,6 +221,7 @@ Ce document décrit les données manipulées par la marketplace, selon la démar
 - **commande** (**id**, reference, nom_complet, telephone, email, adresse, ville, note_client, mode_paiement, statut, sous_total, frais_livraison, total, date_creation, date_modification)
 - **ligne_commande** (**id**, nom_produit, prix_unitaire, quantite, sous_total, `#commande_id`, `#produit_id`)
 - **paiement** (**id**, methode, fournisseur, operateur, numero_payeur, montant, statut, reference_transaction, reponse_brute, date_creation, date_paiement, `#commande_id`)
+- **parametres_boutique** (**id**, frais_livraison, date_modification)
 
 ### 3.3 Diagramme entité-relation (MLD)
 
@@ -297,6 +309,12 @@ erDiagram
         datetime date_creation
         datetime date_paiement
     }
+
+    PARAMETRES_BOUTIQUE {
+        int id PK "toujours 1"
+        decimal frais_livraison
+        datetime date_modification
+    }
 ```
 
 ### 3.4 Contraintes d'intégrité
@@ -313,6 +331,9 @@ erDiagram
 | image_produit | UNIQUE partiel : une seule image `est_principale = vrai` par produit | — |
 | ligne_commande | CHECK `quantite >= 1` | — |
 | paiement | UNIQUE partiel : un seul paiement `REUSSI` par commande | — |
+| parametres_boutique | CHECK `frais_livraison >= 0` ; une seule ligne (id = 1), sans ajout ni suppression dans l'admin | — |
+| commande | CHECK `sous_total >= 0`, `frais_livraison >= 0`, `total = sous_total + frais_livraison` | — |
+| ligne_commande | CHECK `prix_unitaire >= 0` | — |
 
 ### 3.5 Index prévus
 - `produit (slug)`, `categorie (slug)` : URL des fiches.
@@ -333,6 +354,7 @@ erDiagram
 | COMMANDE | `commandes` | `Commande` | `TextChoices` pour `statut` et `mode_paiement`, `reference` générée dans `save()` |
 | LIGNE_COMMANDE | `commandes` | `LigneCommande` | `ForeignKey(Produit, on_delete=SET_NULL, null=True)`, `PositiveIntegerField` + `MinValueValidator(1)` |
 | PAIEMENT | `paiements` | `Paiement` | `ForeignKey(Commande, on_delete=PROTECT, related_name="paiements")`, `JSONField` (géré par SQLite et PostgreSQL), `UniqueConstraint(fields=["commande"], condition=Q(statut="REUSSI"))` |
+| PARAMETRES_BOUTIQUE | `commandes` | `ParametresBoutique` | Singleton : `pk` forcé à 1, méthode `ParametresBoutique.charger()` qui crée la ligne si besoin ; admin sans ajout ni suppression |
 | *(Administrateur)* | `django.contrib.auth` | `User` | Fourni par Django, aucun modèle à créer |
 | *(Panier)* | `panier` | — | Classe Python qui lit et écrit `request.session["panier"]` |
 

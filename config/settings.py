@@ -68,6 +68,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'catalogue.context_processors.categories_menu',
+                'panier.context_processors.panier',
             ],
         },
     },
@@ -147,9 +148,7 @@ MAILERS = {
 # Devise unique : franc CFA, montants entiers sans décimales (RG-13)
 DEVISE = 'XAF'
 
-# Frais de livraison fixes en XAF, copiés dans chaque commande (RG-14)
-# TODO : montant à définir (point ouvert dans la documentation)
-FRAIS_LIVRAISON = 0
+# Les frais de livraison se règlent dans l'admin : Commandes > Paramètres de la boutique (RG-14)
 
 # Option Mobile Money (TekSafi Pay) masquée tant que l'intégration n'est pas faite
 MOBILE_MONEY_ACTIF = False
