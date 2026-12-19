@@ -309,6 +309,8 @@ erDiagram
 | ligne_commande.produit_id | FK → produit, nullable | **SET NULL** : l'historique est conservé grâce à `nom_produit` et `prix_unitaire`. |
 | paiement.commande_id | FK → commande | **PROTECT** : une commande payée ne peut pas être supprimée. |
 | produit | CHECK `prix >= 0`, `stock >= 0` | — |
+| produit | CHECK `prix_barre IS NULL OR prix_barre > prix` | — |
+| image_produit | UNIQUE partiel : une seule image `est_principale = vrai` par produit | — |
 | ligne_commande | CHECK `quantite >= 1` | — |
 | paiement | UNIQUE partiel : un seul paiement `REUSSI` par commande | — |
 
@@ -326,8 +328,8 @@ erDiagram
 | Entité | App | Modèle Django | Points d'attention |
 |--------|-----|---------------|--------------------|
 | CATEGORIE | `catalogue` | `Categorie` | `SlugField(unique=True)`, `ImageField(blank=True)` |
-| PRODUIT | `catalogue` | `Produit` | `ForeignKey(Categorie, on_delete=PROTECT, related_name="produits")`, `DecimalField(max_digits=12, decimal_places=0)`, `PositiveIntegerField` pour le stock |
-| IMAGE_PRODUIT | `catalogue` | `ImageProduit` | `ForeignKey(Produit, on_delete=CASCADE, related_name="images")`, `Meta.ordering = ["ordre"]` |
+| PRODUIT | `catalogue` | `Produit` | `ForeignKey(Categorie, on_delete=PROTECT, related_name="produits")`, `DecimalField(max_digits=12, decimal_places=0)`, `PositiveIntegerField` pour le stock, `CheckConstraint` sur `prix` et `prix_barre` |
+| IMAGE_PRODUIT | `catalogue` | `ImageProduit` | `ForeignKey(Produit, on_delete=CASCADE, related_name="images")`, `Meta.ordering = ["ordre"]`, `UniqueConstraint(fields=["produit"], condition=Q(est_principale=True))`, fichiers dans `media/produits/` |
 | COMMANDE | `commandes` | `Commande` | `TextChoices` pour `statut` et `mode_paiement`, `reference` générée dans `save()` |
 | LIGNE_COMMANDE | `commandes` | `LigneCommande` | `ForeignKey(Produit, on_delete=SET_NULL, null=True)`, `PositiveIntegerField` + `MinValueValidator(1)` |
 | PAIEMENT | `paiements` | `Paiement` | `ForeignKey(Commande, on_delete=PROTECT, related_name="paiements")`, `JSONField` (géré par SQLite et PostgreSQL), `UniqueConstraint(fields=["commande"], condition=Q(statut="REUSSI"))` |

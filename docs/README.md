@@ -25,3 +25,4 @@ Les schémas sont écrits en **Mermaid** (blocs ` ```mermaid `). Ils s'affichent
 | 2026-12-08 | 0.3 | Back-office : admin Django standard, configuration simple |
 | 2026-12-08 | 0.4 | Devise XAF sans décimales, TekSafi Pay (intégration reportée), frais de livraison fixes, pas de notifications, catégories sur un seul niveau |
 | 2026-12-08 | 0.5 | Création du projet Django (`config`) et des applications `catalogue`, `panier`, `commandes`, `paiements`. Versions : Python 3.14, Django 6.1 |
+| 2026-12-19 | 0.6 | Publication depuis l'admin : modèles `Categorie`, `Produit`, `ImageProduit` et leur admin. Contraintes `prix_barre > prix` et « une seule image principale » ajoutées au MCD (§3.4) |
